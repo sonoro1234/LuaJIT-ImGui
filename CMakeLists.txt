@@ -16,6 +16,7 @@ include_directories(cimCTE/ImGuiColorTextEdit)
 add_definitions("-DIMGUI_USER_CONFIG=\"../cimconfig.h\"")
 add_definitions("-DIMGUI_DISABLE_OBSOLETE_FUNCTIONS=1")
 add_definitions(-DIMNODES_NAMESPACE=imnodes)
+add_definitions("-DENABLE_AUTOCOMPLETE_WRAPPERS=1")
 include_directories(cimgui)
 set(IMGUI_SOURCES ./cimgui/cimgui.cpp 
 ./cimgui/imgui/imgui.cpp 

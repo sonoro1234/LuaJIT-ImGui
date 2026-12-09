@@ -36,7 +36,8 @@ local function get_all_cdefs(sources)
 		print("get cdefs from",v)
 		local def_ft = FREETYPE_GENERATION and " -DIMGUI_ENABLE_FREETYPE -DIMGUI_ENABLE_STB_TRUETYPE " or ""
 		local def_w32 = WCHAR32_GENERATION and " -DIMGUI_USE_WCHAR32 " or ""
-		cdefs = get_cdefs([[gcc -E ]]..def_ft..def_w32..[[-DCIMGUI_DEFINE_ENUMS_AND_STRUCTS -I "../cimgui" ]].."../"..v.."/"..v..".h",v,cdefs)
+		--ENABLE_AUTOCOMPLETE_WRAPPERS for cimCTE
+		cdefs = get_cdefs([[gcc -E ]]..def_ft..def_w32..[[-DENABLE_AUTOCOMPLETE_WRAPPERS -DCIMGUI_DEFINE_ENUMS_AND_STRUCTS -I "../cimgui" ]].."../"..v.."/"..v..".h",v,cdefs)
 	end
 	return cdefs
 end
