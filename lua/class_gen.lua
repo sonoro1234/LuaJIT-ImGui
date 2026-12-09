@@ -71,7 +71,7 @@ end
 
 --this replaces reserved lua words and not valid tokens
 local function sanitize_reserved(def)
-	local words = {["in"]="_in",["repeat"]="_repeat",["end"]="_end"}
+	local words = {["in"]="_in",["repeat"]="_repeat",["end"]="_end",["function"]="_function"}
 	for k,w in pairs(words) do
 		local pat = "([%(,])("..k..")([,%)])"
 		if def.call_args:match(pat) then

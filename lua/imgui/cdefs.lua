@@ -7745,8 +7745,9 @@ void ImNodes_Ez_PushStyleColor_Vec4(ImNodesStyleCol idx,const ImVec4_c col);
 void ImNodes_Ez_PopStyleColor(int count);
 typedef struct DocPos_c DocPos;
 typedef struct DocSelection_c DocSelection;
+typedef struct TextEditor_c TextEditor;
 typedef struct VisPos_c VisPos;
-typedef struct TextEditor TextEditor;
+typedef struct TextEditor_c TextEditor_c;
 struct DocPos_c
 {
   size_t line;
@@ -7811,6 +7812,72 @@ struct PopupData
 };
 typedef struct PopupData PopupData;
 typedef enum {
+  moveUp,
+  moveUpAndSelect,
+  moveDown,
+  moveDownAndSelect,
+  shrinkSelections,
+  growSelections,
+  moveLeft,
+  moveLeftAndSelect,
+  moveLeftFast,
+  moveLeftFastAndSelect,
+  moveRight,
+  moveRightAndSelect,
+  moveRightFast,
+  moveRightFastAndSelect,
+  movePageUp,
+  movePageUpAndSelect,
+  movePageDown,
+  movePageDownAndSelect,
+  moveToTop,
+  moveToTopAndSelect,
+  moveToBottom,
+  moveToBottomAndSelect,
+  moveToStartOfLine,
+  moveToStartOfLineAndSelect,
+  moveToEndOfLine,
+  moveToEndOfLineAndSelect,
+  selectAll,
+  addNextOccurrence,
+  addNextWholeWordOccurrence,
+  selectAllOccurrence,
+  selectAllWholeWordOccurrence,
+  cut,
+  copy,
+  paste,
+  undo,
+  redo,
+  handleDelete,
+  handleDeleteWholeWord,
+  handleBackspace,
+  handleBackspaceWholeWord,
+  triggerAutoComplete,
+  removeSelectedLines,
+  deindentLines,
+  indentLines,
+  moveUpLines,
+  moveDownLines,
+  toggleComments,
+  openFindReplace,
+  findAll,
+  findNext,
+  toggleInsertMode,
+  handleEnter,
+  insertLineBelow,
+  insertLineAbove,
+  handleTab,
+  handleEscape,
+  custom
+ }Function;
+struct KeyMapping
+{
+  ImGuiKeyChord keychord;
+  ImGuiInputFlags flags;
+  Function function;
+};
+typedef struct KeyMapping KeyMapping;
+typedef enum {
 text=0,
 keyword=1,
 declaration=2,
@@ -7819,7 +7886,7 @@ string=4,
 punctuation=5,
 preprocessor=6,
 identifier=7,
-knownIdentifier=8,
+qualifiedSeparator=8,
 comment=9,
 background=10,
 cursor=11,
@@ -7865,17 +7932,20 @@ struct CodePoint
 {
 };
 typedef struct CodePoint CodePoint;
-struct TextEditor
+struct TextEditor_c
 {
 };
 typedef struct DocPos_c DocPos_c;
 typedef struct DocSelection_c DocSelection_c;
 typedef struct VisPos_c VisPos_c;
 typedef struct Change Change;
+typedef struct Changes Changes;
 typedef struct Decorator Decorator;
 typedef struct CustomCaret CustomCaret;
 typedef struct CustomLineNumber CustomLineNumber;
 typedef struct PopupData PopupData;
+typedef struct KeyMapping KeyMapping;
+typedef struct KeyMappings KeyMappings;
 typedef struct Palette Palette;
 typedef struct Glyph Glyph;
 typedef struct Iterator Iterator;
@@ -7893,6 +7963,7 @@ struct TrieAutoComplete
 {
 };
 typedef struct DocPos_c DocPos;
+typedef struct TextEditor_c TextEditor;
 typedef struct VisPos_c VisPos;
 typedef struct DocSelection_c DocSelection;
 TextEditor* TextEditor_TextEditor(void);
@@ -7916,8 +7987,6 @@ void TextEditor_SetWordWrapEnabled(TextEditor* self,                            
 _Bool                TextEditor_IsWordWrapEnabled(TextEditor* self);
 void TextEditor_SetReadOnlyEnabled(TextEditor* self,                                                              _Bool                                                                    value);
 _Bool                TextEditor_IsReadOnlyEnabled(TextEditor* self);
-void TextEditor_SetFindReplaceEnabled(TextEditor* self,                                                                 _Bool                                                                       value);
-_Bool                TextEditor_IsFindReplaceEnabled(TextEditor* self);
 void TextEditor_SetCaretsVisible(TextEditor* self,                                                            _Bool                                                                  value);
 _Bool                TextEditor_IsCaretsVisible(TextEditor* self);
 void TextEditor_SetAutoIndentEnabled(TextEditor* self,                                                                _Bool                                                                      value);
@@ -7928,6 +7997,8 @@ void TextEditor_SetShowSpacesEnabled(TextEditor* self,                          
 _Bool                TextEditor_IsShowSpacesEnabled(TextEditor* self);
 void TextEditor_SetShowTabsEnabled(TextEditor* self,                                                              _Bool                                                                    value);
 _Bool                TextEditor_IsShowTabsEnabled(TextEditor* self);
+void TextEditor_SetShortTabsEnabled(TextEditor* self,                                                               _Bool                                                                     value);
+_Bool                TextEditor_IsShortTabsEnabled(TextEditor* self);
 void TextEditor_SetShowLineNumbersEnabled(TextEditor* self,                                                                     _Bool                                                                           value);
 _Bool                TextEditor_IsShowLineNumbersEnabled(TextEditor* self);
 void TextEditor_SetShowMiniMapEnabled(TextEditor* self,                                                                 _Bool                                                                       value);
@@ -7965,8 +8036,18 @@ const char* TextEditor_GetSectionText_DocPos(TextEditor* self,DocPos_c start,Doc
 const char* TextEditor_GetSectionText_DocSelection(TextEditor* self,const DocSelection_c selection);
 const char* TextEditor_GetCursorText(TextEditor* self,size_t cursor);
 const char* TextEditor_GetLineText(TextEditor* self,size_t line);
+ImWchar TextEditor_GetCodePoint(TextEditor* self,DocPos_c pos);
+void TextEditor_ReplaceAllText(TextEditor* self,const char* text);
 void TextEditor_ReplaceSectionText_DocPos(TextEditor* self,DocPos_c start,DocPos_c end,const char* text);
 void TextEditor_ReplaceSectionText_DocSelection(TextEditor* self,const DocSelection_c selection,const char* text);
+void TextEditor_InsertSectionText(TextEditor* self,DocPos_c pos,const char* text);
+Change* Change_Change_Nil(void);
+void Change_destroy(Change* self);
+Change* Change_Change_DocPosstd_string_view(DocPos_c pos,const char* text);
+Change* Change_Change_DocPosDocPos(DocPos_c start,DocPos_c end);
+void Changes_insertText(Changes* self,DocPos_c pos,const char* text);
+void Changes_deleteText(Changes* self,DocPos_c start,DocPos_c end);
+DocPos_c Changes_applyChangesToPosition(Changes* self,const TextEditor_c editor,DocPos_c pos);
 void TextEditor_ClearText(TextEditor* self);
 _Bool                TextEditor_IsEmpty(TextEditor* self);
 size_t TextEditor_GetLineCount(TextEditor* self);
@@ -7980,6 +8061,8 @@ void TextEditor_Redo(TextEditor* self);
 _Bool                TextEditor_CanUndo(TextEditor* self);
 _Bool                TextEditor_CanRedo(TextEditor* self);
 size_t TextEditor_GetUndoIndex(TextEditor* self);
+void TextEditor_StartTransactionAggregation(TextEditor* self);
+void TextEditor_EndTransactionAggregation(TextEditor* self);
 void TextEditor_SelectAll(TextEditor* self);
 void TextEditor_SelectLine(TextEditor* self,size_t line);
 void TextEditor_SelectLines(TextEditor* self,size_t start,size_t end);
@@ -8006,6 +8089,25 @@ _Bool                TextEditor_IsMousePosOverGlyph(TextEditor* self,const ImVec
 _Bool                TextEditor_IsMousePosOverTextArea(TextEditor* self,const ImVec2_c mousePos);
 DocPos_c TextEditor_GetDocPosAtMousePos(TextEditor* self,const ImVec2_c mousePos);
 const char* TextEditor_GetWordAtMousePos(TextEditor* self,const ImVec2_c mousePos);
+_Bool                TextEditor_IsWord(TextEditor* self,DocPos_c pos);
+_Bool                TextEditor_IsKeyword(TextEditor* self,DocPos_c pos);
+_Bool                TextEditor_IsDeclaration(TextEditor* self,DocPos_c pos);
+_Bool                TextEditor_IsIdentifier(TextEditor* self,DocPos_c pos);
+_Bool                TextEditor_IsNumber(TextEditor* self,DocPos_c pos);
+_Bool                TextEditor_IsString(TextEditor* self,DocPos_c pos);
+_Bool                TextEditor_IsWhiteSpace(TextEditor* self,DocPos_c pos);
+_Bool                TextEditor_IsPunctuation(TextEditor* self,DocPos_c pos);
+_Bool                TextEditor_IsComment(TextEditor* self,DocPos_c pos);
+const char* TextEditor_GetWord(TextEditor* self,DocPos_c pos);
+const char* TextEditor_GetKeyword(TextEditor* self,DocPos_c pos);
+const char* TextEditor_GetDeclaration(TextEditor* self,DocPos_c pos);
+const char* TextEditor_GetIdentifier(TextEditor* self,DocPos_c pos);
+const char* TextEditor_GetNumber(TextEditor* self,DocPos_c pos);
+const char* TextEditor_GetString(TextEditor* self,DocPos_c pos);
+const char* TextEditor_GetWhiteSpace(TextEditor* self,DocPos_c pos);
+const char* TextEditor_GetPunctuation(TextEditor* self,DocPos_c pos);
+const char* TextEditor_GetComment(TextEditor* self,DocPos_c pos);
+const char* TextEditor_GetQualifiedIdentifier(TextEditor* self,DocPos_c pos);
 void TextEditor_ScrollToLine(TextEditor* self,size_t line,Scroll alignment);
 size_t TextEditor_GetFirstVisibleRow(TextEditor* self);
 size_t TextEditor_GetLastVisibleRow(TextEditor* self);
@@ -8014,13 +8116,17 @@ size_t TextEditor_GetLastVisibleColumn(TextEditor* self);
 void TextEditor_SetCursor(TextEditor* self,DocPos_c pos);
 float TextEditor_GetLineHeight(TextEditor* self);
 float TextEditor_GetGlyphWidth(TextEditor* self);
+DocPos_c TextEditor_NormalizePos_DocPos(TextEditor* self,DocPos_c pos);
+VisPos_c TextEditor_NormalizePos_VisPos(TextEditor* self,VisPos_c pos);
+_Bool                TextEditor_IsValidPos_DocPos(TextEditor* self,DocPos_c pos);
+_Bool                TextEditor_IsValidPos_VisPos(TextEditor* self,VisPos_c pos);
 VisPos_c TextEditor_DocPos2VisPos(TextEditor* self,DocPos_c pos);
 DocPos_c TextEditor_VisPos2DocPos(TextEditor* self,VisPos_c pos);
 ImVec2_c TextEditor_DocPos2ScreenPos(TextEditor* self,DocPos_c pos);
 _Bool                TextEditor_IsDocPosVisible(TextEditor* self,DocPos_c pos);
 _Bool                TextEditor_IsVisPosOverGlyph(TextEditor* self,VisPos_c pos);
-DocPos_c TextEditor_FindWordStart(TextEditor* self,DocPos_c pos,                                                                          _Bool                                                                                wordOnly);
-DocPos_c TextEditor_FindWordEnd(TextEditor* self,DocPos_c pos,                                                                        _Bool                                                                              wordOnly);
+DocPos_c TextEditor_FindWordStart(TextEditor* self,DocPos_c pos);
+DocPos_c TextEditor_FindWordEnd(TextEditor* self,DocPos_c pos);
 void TextEditor_SelectFirstOccurrenceOf(TextEditor* self,const char* text,                                                                                    _Bool                                                                                          caseSensitive,                                                                                                       _Bool                                                                                                             wholeWord);
 void TextEditor_SelectNextOccurrenceOf(TextEditor* self,const char* text,                                                                                   _Bool                                                                                         caseSensitive,                                                                                                      _Bool                                                                                                            wholeWord);
 void TextEditor_SelectAllOccurrencesOf(TextEditor* self,const char* text,                                                                                   _Bool                                                                                         caseSensitive,                                                                                                      _Bool                                                                                                            wholeWord);
@@ -8033,6 +8139,9 @@ void TextEditor_FindNext(TextEditor* self);
 void TextEditor_FindAll(TextEditor* self);
 void TextEditor_SetFindButtonLabel(TextEditor* self,const char* label);
 void TextEditor_SetFindAllButtonLabel(TextEditor* self,const char* label);
+void TextEditor_SetFindCapsButtonLabel(TextEditor* self,const char* label);
+void TextEditor_SetFindWholeWordButtonLabel(TextEditor* self,const char* label);
+void TextEditor_SetFindCloseButtonLabel(TextEditor* self,const char* label);
 void TextEditor_SetReplaceButtonLabel(TextEditor* self,const char* label);
 void TextEditor_SetReplaceAllButtonLabel(TextEditor* self,const char* label);
 void TextEditor_AddMarker(TextEditor* self,size_t line,ImU32 lineNumberColor,ImU32 textColor,const char* lineNumberTooltip,const char* textTooltip);
@@ -8046,6 +8155,7 @@ _Bool                TextEditor_HasSquiggles(TextEditor* self);
 void TextEditor_SetChangeCallback(TextEditor* self,void(*cb)(),int delay);
 void TextEditor_ClearChangeCallback(TextEditor* self);
 _Bool                TextEditor_HasChangeCallback(TextEditor* self);
+void TextEditor_SetTransactionCallback(TextEditor* self,void(*cb)(const Changes*));
 void TextEditor_ClearTransactionCallback(TextEditor* self);
 _Bool                TextEditor_HasTransactionCallback(TextEditor* self);
 void TextEditor_SetInsertor(TextEditor* self,void*(*cb)(size_t));
@@ -8095,6 +8205,16 @@ void TextEditor_StripTrailingWhitespaces(TextEditor* self);
 void TextEditor_FilterLines(TextEditor* self,const char*(*cb)(const char*));
 void TextEditor_TabsToSpaces(TextEditor* self);
 void TextEditor_SpacesToTabs(TextEditor* self);
+KeyMapping* KeyMapping_KeyMapping_Nil(void);
+void KeyMapping_destroy(KeyMapping* self);
+KeyMapping* KeyMapping_KeyMapping_KeyChord(ImGuiKeyChord keychord,ImGuiInputFlags flags,Function function);
+void KeyMappings_setDefaults(KeyMappings* self);
+void KeyMappings_insertMapping(KeyMappings* self,ImGuiKeyChord keychord,                                                                                  _Bool                                                                                        repeat,Function function);
+void KeyMappings_deleteMapping(KeyMappings* self,ImGuiKeyChord keychord);
+void TextEditor_SetKeyMappings(TextEditor* self,const KeyMappings* mapping);
+void TextEditor_ResetKeyMappings(TextEditor* self);
+const KeyMappings* TextEditor_GetKeyMappings(TextEditor* self);
+void TextEditor_SetCustomFunctionCallback(TextEditor* self,void(*cb)(ImGuiKeyChord));
 ImU32 Palette_get(Palette* self,Color color);
 void TextEditor_SetPalette(TextEditor* self,const Palette* newPalette);
 const Palette* TextEditor_GetPalette(TextEditor* self);
@@ -8102,6 +8222,7 @@ void TextEditor_SetDefaultPalette(const Palette* aValue);
 Palette* TextEditor_GetDefaultPalette(void);
 const Palette* TextEditor_GetDarkPalette(void);
 const Palette* TextEditor_GetLightPalette(void);
+Color TextEditor_GetColor(TextEditor* self,DocPos_c pos);
 Glyph* Glyph_Glyph_Nil(void);
 void Glyph_destroy(Glyph* self);
 Glyph* Glyph_Glyph_Wchar(ImWchar cp);
@@ -8116,7 +8237,7 @@ void TextEditor_SetLanguage(TextEditor* self,const Language* language);
 const Language* TextEditor_GetLanguage(TextEditor* self);
 _Bool                TextEditor_HasLanguage(TextEditor* self);
 const char* TextEditor_GetLanguageName(TextEditor* self);
-void TextEditor_SetLanguageChangeCallback(TextEditor* self,void(*cb)());
+void TextEditor_SetLanguageChangedCallback(TextEditor* self,void(*cb)());
 const Language* TextEditor_LookupLanguage(const char* name);
 const Language* TextEditor_LookupLanguageByExtension(const char* extension);
 void TextEditor_IterateIdentifiers(TextEditor* self,void(*cb)(const char*));
@@ -8160,6 +8281,8 @@ void TextDiff_SetShowSpacesEnabled(TextDiff* self,                              
 _Bool                TextDiff_IsShowSpacesEnabled(TextDiff* self);
 void TextDiff_SetShowTabsEnabled(TextDiff* self,                                                          _Bool                                                                value);
 _Bool                TextDiff_IsShowTabsEnabled(TextDiff* self);
+void TextDiff_SetShortTabsEnabled(TextDiff* self,                                                           _Bool                                                                 value);
+_Bool                TextDiff_IsShortTabsEnabled(TextDiff* self);
 void TextDiff_SetShowScrollbarMiniMapEnabled(TextDiff* self,                                                                      _Bool                                                                            value);
 _Bool                TextDiff_IsShowScrollbarMiniMapEnabled(TextDiff* self);
 void TextDiff_SetLanguage(TextDiff* self,const Language* language);
@@ -8182,41 +8305,6 @@ ImU32 Palette_const_get(const Palette*,Color);
 char* TextEditor_GetText_alloc(TextEditor* self);
 void TextEditor_GetText_free(char* ptr);
 const char* TextEditor_GetText_static(TextEditor* self);
-AutoCompleteConfig* AutoCompleteConfig_AutoCompleteConfig();
-void AutoCompleteConfig_destroy(AutoCompleteConfig* self);
-void AutoCompleteConfig_SetTriggerOnTyping(AutoCompleteConfig* self,                                                                              _Bool                                                                                    value);
-void AutoCompleteConfig_SetTriggerOnShortcut(AutoCompleteConfig* self,                                                                                _Bool                                                                                      value);
-void AutoCompleteConfig_SetTriggerInComments(AutoCompleteConfig* self,                                                                                _Bool                                                                                      value);
-void AutoCompleteConfig_SetTriggerInStrings(AutoCompleteConfig* self,                                                                               _Bool                                                                                     value);
-void AutoCompleteConfig_SetTriggerCharacters(AutoCompleteConfig* self,const char* characters);
-void AutoCompleteConfig_SetWordCharacters(AutoCompleteConfig* self,const char* characters);
-void AutoCompleteConfig_SetTriggerShortcut(AutoCompleteConfig* self,ImGuiKeyChord shortcut);
-void AutoCompleteConfig_SetAutoInsertSingleSuggestions(AutoCompleteConfig* self,                                                                                          _Bool                                                                                                value);
-void AutoCompleteConfig_SetTriggerDelay(AutoCompleteConfig* self,int milliseconds);
-void AutoCompleteConfig_SetNoSuggestionsLabel(AutoCompleteConfig* self,const char* label);
-void AutoCompleteConfig_SetSuggestionWidth(AutoCompleteConfig* self,size_t width);
-void AutoCompleteConfig_SetCallback(AutoCompleteConfig* self,void(*cb)(AutoCompleteState*));
-void AutoCompleteConfig_SetUserData(AutoCompleteConfig* self,void* userData);
-const char* AutoCompleteState_GetSearchTerm(AutoCompleteState* self);
-DocPos_c AutoCompleteState_GetSearchTermStart(AutoCompleteState* self);
-DocPos_c AutoCompleteState_GetSearchTermEnd(AutoCompleteState* self);
-DocPos_c AutoCompleteState_GetReplacementStart(AutoCompleteState* self);
-void AutoCompleteState_SetReplacementStart(AutoCompleteState* self,DocPos_c pos);
-DocPos_c AutoCompleteState_GetReplacementEnd(AutoCompleteState* self);
-void AutoCompleteState_SetReplacementEnd(AutoCompleteState* self,DocPos_c pos);
-_Bool                AutoCompleteState_InIdentifier(AutoCompleteState* self);
-_Bool                AutoCompleteState_InNumber(AutoCompleteState* self);
-_Bool                AutoCompleteState_InComment(AutoCompleteState* self);
-_Bool                AutoCompleteState_InString(AutoCompleteState* self);
-const Language* AutoCompleteState_GetLanguage(AutoCompleteState* self);
-void* AutoCompleteState_GetUserData(AutoCompleteState* self);
-void AutoCompleteState_ClearSuggestions(AutoCompleteState* self);
-void AutoCompleteState_AddSuggestion(AutoCompleteState* self,const char* suggestion,const char* label);
-size_t AutoCompleteState_GetSuggestionCount(AutoCompleteState* self);
-const char* AutoCompleteState_GetSuggestion(AutoCompleteState* self,size_t index);
-const char* AutoCompleteState_GetLabel(AutoCompleteState* self,size_t index);
-void AutoCompleteState_SetSuggestionsPromise(AutoCompleteState* self,                                                                               _Bool                                                                                     value);
-void TextEditor_SetAutoCompleteSuggestions_array(TextEditor* self,const char** suggestions,const char** labels,size_t count);
 int GetDejavu(void** deja);
 int Getnotosans(void** noto);
 void SetDejavu();
