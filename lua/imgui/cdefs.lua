@@ -1078,6 +1078,8 @@ struct ImGuiStyle
    _Bool         DockingNodeHasCloseButton;
     float DockingSeparatorSize;
     float MouseCursorScale;
+    ImVec2_c SymbolArrowSizeFactor;
+    float SymbolArrowThicknessFactor;
    _Bool         AntiAliasedLines;
    _Bool         AntiAliasedLineEnds;
    _Bool         AntiAliasedFill;
@@ -2810,15 +2812,16 @@ ImGuiLocKey_TableSizeAllDefault=3,
 ImGuiLocKey_TableReset=4,
 ImGuiLocKey_TableResetOrder=5,
 ImGuiLocKey_TableResetVisibility=6,
-ImGuiLocKey_WindowingMainMenuBar=7,
-ImGuiLocKey_WindowingPopup=8,
-ImGuiLocKey_WindowingUntitled=9,
-ImGuiLocKey_OpenLink_s=10,
-ImGuiLocKey_CopyLink=11,
-ImGuiLocKey_DockingHideTabBar=12,
-ImGuiLocKey_DockingHoldShiftToDock=13,
-ImGuiLocKey_DockingDragToUndockOrMoveNode=14,
-ImGuiLocKey_COUNT=15,
+ImGuiLocKey_TableResetSizing=7,
+ImGuiLocKey_WindowingMainMenuBar=8,
+ImGuiLocKey_WindowingPopup=9,
+ImGuiLocKey_WindowingUntitled=10,
+ImGuiLocKey_OpenLink_s=11,
+ImGuiLocKey_CopyLink=12,
+ImGuiLocKey_DockingHideTabBar=13,
+ImGuiLocKey_DockingHoldShiftToDock=14,
+ImGuiLocKey_DockingDragToUndockOrMoveNode=15,
+ImGuiLocKey_COUNT=16,
 }ImGuiLocKey;
 struct ImGuiLocEntry
 {
@@ -3176,6 +3179,7 @@ struct ImGuiContext
     ImPool_ImGuiTabBar TabBars;
     ImVector_ImGuiPtrOrIndex CurrentTabBarStack;
     ImVector_ImGuiShrinkWidthItem ShrinkWidthBuffer;
+    ImGuiTabBarFlags ConfigDockingTabBarFlags;
     ImGuiBoxSelectState BoxSelectState;
     ImGuiMultiSelectTempData* CurrentMultiSelect;
     int MultiSelectTempDataStacked;
@@ -3485,6 +3489,7 @@ struct ImGuiTabItem
     ImS16 BeginOrder;
     ImS16 IndexDuringLayout;
    _Bool         WantClose;
+   _Bool         ContentsIsVisible;
 };
 typedef struct ImVector_ImGuiTabItem {int Size;int Capacity;ImGuiTabItem* Data;} ImVector_ImGuiTabItem;
 struct ImGuiTabBar
@@ -3496,7 +3501,7 @@ struct ImGuiTabBar
     ImGuiID SelectedTabId;
     ImGuiID NextSelectedTabId;
     ImGuiID NextScrollToTabId;
-    ImGuiID VisibleTabId;
+    ImGuiID VisibleTabContentsId;
     int CurrFrameVisible;
     int PrevFrameVisible;
     ImRect_c BarRect;
@@ -3518,6 +3523,7 @@ struct ImGuiTabBar
     ImS8 BeginCount;
    _Bool         WantLayout;
    _Bool         VisibleTabWasSubmitted;
+   _Bool         LastTabItemContentsAppearing;
    _Bool         TabsAddedNew;
    _Bool         ScrollButtonEnabled;
     ImS16 TabsActiveCount;
@@ -3650,6 +3656,7 @@ struct ImGuiTable
     ImU32 BorderColorLight;
     float BorderX1;
     float BorderX2;
+    float BorderSize;
     float HostIndentX;
     float MinColumnWidth;
     float OuterPaddingX;
@@ -3728,6 +3735,7 @@ struct ImGuiTable
    _Bool         IsResetAllRequest;
    _Bool         IsResetDisplayOrderRequest;
    _Bool         IsResetVisibilityRequest;
+   _Bool         IsResetSizesRequest;
    _Bool         IsUnfrozenRows;
    _Bool         IsDefaultSizingPolicy;
    _Bool         IsActiveIdAliveBeforeTable;
@@ -3745,6 +3753,7 @@ struct ImGuiTableTempData
     int TableIndex;
     float LastTimeActive;
     float AngledHeadersExtraWidth;
+    ImRect_c BorderOuterSizes;
     ImVector_ImGuiTableHeaderData AngledHeadersRequests;
     ImVector_ImGuiTableReconcileColumnData ReconcileColumnsRequests;
     void* OldColumnsRawData;
@@ -3759,6 +3768,7 @@ struct ImGuiTableTempData
     ImVec1 HostBackupColumnsOffset;
     float HostBackupItemWidth;
     int HostBackupItemWidthStackSize;
+    ImGuiLayoutType HostBackupLayoutType;
 };
 typedef struct ImGuiTableColumnSettings ImGuiTableColumnSettings;
 struct ImGuiTableColumnSettings
@@ -3843,6 +3853,7 @@ struct ImFontAtlasBuilder
     ImVec2i_c MaxRectBounds;
    _Bool         LockDisableResize;
    _Bool         PreloadedAllGlyphsRanges;
+    ImS8 LoadedFontDefaultAsVector;
     ImStableVector_ImFontBaked__32 BakedPool;
     ImGuiStorage BakedMap;
     int BakedDiscardedCount;
@@ -4147,7 +4158,7 @@ _Bool                igCollapsingHeader_TreeNodeFlags(const char* label,ImGuiTre
 _Bool                igCollapsingHeader_BoolPtr(const char* label,                                                            _Bool                                                                * p_visible,ImGuiTreeNodeFlags flags);
 void igSetNextItemOpen(                                 _Bool                                       is_open,ImGuiCond cond);
 void igSetNextItemStorageID(ImGuiID storage_id);
-_Bool                igTreeNodeGetOpen(ImGuiID storage_id);
+_Bool                igTreeNodeGetOpen(ImGuiID storage_id,ImGuiTreeNodeFlags flags);
 _Bool                igSelectable_Bool(const char* label,                                                   _Bool                                                         selected,ImGuiSelectableFlags flags,const ImVec2_c size);
 _Bool                igSelectable_BoolPtr(const char* label,                                                      _Bool                                                          * p_selected,ImGuiSelectableFlags flags,const ImVec2_c size);
 ImGuiMultiSelectIO* igBeginMultiSelect(ImGuiMultiSelectFlags flags,int selection_size,int items_count);
@@ -4256,6 +4267,7 @@ void igSetNextItemAllowOverlap(void);
 _Bool                igIsItemHovered(ImGuiHoveredFlags flags);
 _Bool                igIsItemActive(void);
 _Bool                igIsItemFocused(void);
+_Bool                igIsItemDisabled(void);
 _Bool                igIsItemClicked(ImGuiMouseButton mouse_button);
 _Bool                igIsItemVisible(void);
 _Bool                igIsItemEdited(void);
@@ -4704,6 +4716,8 @@ int igImClamp_Int(int v,int mn,int mx);
 float igImMin_Float(float lhs,float rhs);
 float igImMax_Float(float lhs,float rhs);
 float igImClamp_Float(float v,float mn,float mx);
+float igImMod_Float(float a,float b);
+double igImMod_double(double a,double b);
 ImVec2_c igImMin_Vec2(const ImVec2_c lhs,const ImVec2_c rhs);
 ImVec2_c igImMax_Vec2(const ImVec2_c lhs,const ImVec2_c rhs);
 ImVec2_c igImClamp_Vec2(const ImVec2_c v,const ImVec2_c mn,const ImVec2_c mx);
@@ -4716,10 +4730,13 @@ float igImLengthSqr_Vec4(const ImVec4_c lhs);
 float igImInvLength(const ImVec2_c lhs,float fail_value);
 float igImTrunc_Float(float f);
 ImVec2_c igImTrunc_Vec2(const ImVec2_c v);
+float igImTrunc64(float f);
 float igImFloor_Float(float f);
 ImVec2_c igImFloor_Vec2(const ImVec2_c v);
-float igImTrunc64(float f);
+float igImRoundPositive(float f);
 float igImRoundPositive64(float f);
+float igImRoundSigned_Float(float f);
+ImVec2_c igImRoundSigned_Vec2(const ImVec2_c v);
 float igImRoundSigned64(float f);
 float igImCeilFast(float f);
 int igImModPositive(int a,int b);
@@ -4781,6 +4798,7 @@ void ImRect_TranslateX(ImRect* self,float dx);
 void ImRect_TranslateY(ImRect* self,float dy);
 void ImRect_ClipWith(ImRect* self,const ImRect_c r);
 void ImRect_ClipWithFull(ImRect* self,const ImRect_c r);
+void ImRect_ShrinkClamp(ImRect* self,const ImVec2_c inset_min,const ImVec2_c inset_max);
 _Bool                ImRect_IsInverted(ImRect* self);
 ImVec4_c ImRect_ToVec4(ImRect* self);
 const ImVec4_c* ImRect_AsVec4(ImRect* self);
@@ -5099,6 +5117,7 @@ void igStartMouseMovingWindowOrNode(ImGuiWindow* window,ImGuiDockNode* node,    
 void igStopMouseMovingWindow(void);
 void igUpdateMouseMovingWindowNewFrame(void);
 void igUpdateMouseMovingWindowEndFrame(void);
+ImGuiInputEvent* igFindLatestInputEvent(ImGuiContext* ctx,ImGuiInputEventType type,int arg);
 void igTranslateWindowsInViewport(ImGuiViewportP* viewport,const ImVec2_c old_pos,const ImVec2_c new_pos,const ImVec2_c old_size,const ImVec2_c new_size);
 void igScaleWindowsInViewport(ImGuiViewportP* viewport,float scale);
 void igDestroyPlatformWindow(ImGuiViewportP* viewport);
@@ -5330,6 +5349,7 @@ void igTabBarQueueReorder(ImGuiTabBar* tab_bar,ImGuiTabItem* tab,int offset);
 void igTabBarQueueReorderFromMousePos(ImGuiTabBar* tab_bar,ImGuiTabItem* tab,ImVec2_c mouse_pos);
 _Bool                igTabBarProcessReorder(ImGuiTabBar* tab_bar);
 _Bool                igTabItemEx(ImGuiTabBar* tab_bar,const char* label,                                                                  _Bool                                                                      * p_open,ImGuiTabItemFlags flags,ImGuiWindow* docked_window);
+_Bool                igTabItemIsContentsAppearing(void);
 void igTabItemSpacing(const char* str_id,ImGuiTabItemFlags flags,float width);
 ImVec2_c igTabItemCalcSize_Str(const char* label,                                                           _Bool                                                                 has_close_button_or_unsaved_marker);
 ImVec2_c igTabItemCalcSize_WindowPtr(ImGuiWindow* window);
@@ -5348,9 +5368,9 @@ void igRenderNavCursor(const ImRect_c bb,ImGuiID id,ImGuiNavRenderCursorFlags fl
 const char* igFindRenderedTextEnd(const char* text,const char* text_end);
 void igRenderMouseCursor(ImVec2_c pos,float scale,ImGuiMouseCursor mouse_cursor,ImU32 col_fill,ImU32 col_border,ImU32 col_shadow);
 void igRenderArrow(ImDrawList* draw_list,ImVec2_c pos,ImU32 col,ImGuiDir dir,float scale);
+void igRenderArrowEx(ImDrawList* draw_list,ImVec2_c pos,ImU32 col,float cos_a,float sin_a,float scale,ImVec2_c arrow_sizes,float arrow_th);
 void igRenderBullet(ImDrawList* draw_list,ImVec2_c pos,ImU32 col);
 void igRenderCheckMark(ImDrawList* draw_list,ImVec2_c pos,ImU32 col,float sz);
-void igRenderArrowPointingAt(ImDrawList* draw_list,ImVec2_c pos,ImVec2_c half_sz,ImGuiDir direction,ImU32 col);
 void igRenderArrowDockMenu(ImDrawList* draw_list,ImVec2_c p_min,float sz,ImU32 col);
 void igRenderRectFilledInRangeH(ImDrawList* draw_list,const ImRect_c rect,ImU32 col,float fill_x0,float fill_x1,float rounding);
 void igRenderRectFilledWithHole(ImDrawList* draw_list,const ImRect_c outer,const ImRect_c inner,ImU32 col,float rounding);
@@ -5498,6 +5518,7 @@ ImFontGlyph* igImFontAtlasBakedAddFontGlyph(ImFontAtlas* atlas,ImFontBaked* bake
 void igImFontAtlasBakedAddFontGlyphAdvancedX(ImFontAtlas* atlas,ImFontBaked* baked,ImFontConfig* src,ImWchar codepoint,float advance_x);
 void igImFontAtlasBakedDiscardFontGlyph(ImFontAtlas* atlas,ImFont* font,ImFontBaked* baked,ImFontGlyph* glyph);
 void igImFontAtlasBakedSetFontGlyphBitmap(ImFontAtlas* atlas,ImFontBaked* baked,ImFontConfig* src,ImFontGlyph* glyph,ImTextureRect* r,const unsigned char* src_pixels,ImTextureFormat src_fmt,int src_pitch);
+float igImFontBaked_BuildLoadGlyphAdvanceX(ImFontBaked* baked,ImWchar codepoint);
 void igImFontAtlasPackInit(ImFontAtlas* atlas);
 ImFontAtlasRectId igImFontAtlasPackAddRect(ImFontAtlas* atlas,int w,int h,ImFontAtlasRectEntry* overwrite_entry);
 ImTextureRect* igImFontAtlasPackGetRect(ImFontAtlas* atlas,ImFontAtlasRectId id);
@@ -5508,6 +5529,7 @@ void igImFontAtlasAddDrawListSharedData(ImFontAtlas* atlas,ImDrawListSharedData*
 void igImFontAtlasRemoveDrawListSharedData(ImFontAtlas* atlas,ImDrawListSharedData* data);
 void igImFontAtlasUpdateDrawListsTextures(ImFontAtlas* atlas,ImTextureRef_c old_tex,ImTextureRef_c new_tex);
 void igImFontAtlasUpdateDrawListsSharedData(ImFontAtlas* atlas);
+_Bool                igImFontAtlasHeuristicShouldUseDefaultVectorFont(ImFontAtlas* atlas);
 void igImFontAtlasTextureBlockConvert(const unsigned char* src_pixels,ImTextureFormat src_fmt,int src_pitch,unsigned char* dst_pixels,ImTextureFormat dst_fmt,int dst_pitch,int w,int h);
 void igImFontAtlasTextureBlockPostProcess(ImFontAtlasPostProcessData* data);
 void igImFontAtlasTextureBlockPostProcessMultiply(ImFontAtlasPostProcessData* data,float multiply_factor);

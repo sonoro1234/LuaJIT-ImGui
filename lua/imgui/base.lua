@@ -2753,6 +2753,7 @@ function ImRect.__new(ctype,a1,a2,a3,a4) -- generic version
 end
 ImRect.IsInverted = lib.ImRect_IsInverted
 ImRect.Overlaps = lib.ImRect_Overlaps
+ImRect.ShrinkClamp = lib.ImRect_ShrinkClamp
 ImRect.ToVec4 = lib.ImRect_ToVec4
 ImRect.Translate = lib.ImRect_Translate
 ImRect.TranslateX = lib.ImRect_TranslateX
@@ -7533,6 +7534,10 @@ M.FindBottomMostVisibleWindowWithinBeginStack = lib.igFindBottomMostVisibleWindo
 M.FindFrontMostVisibleChildWindow = lib.igFindFrontMostVisibleChildWindow
 M.FindHoveredViewportFromPlatformWindowStack = lib.igFindHoveredViewportFromPlatformWindowStack
 M.FindHoveredWindowEx = lib.igFindHoveredWindowEx
+function M.FindLatestInputEvent(ctx,type,arg)
+    arg = arg or -1
+    return lib.igFindLatestInputEvent(ctx,type,arg)
+end
 M.FindOrCreateColumns = lib.igFindOrCreateColumns
 function M.FindRenderedTextEnd(text,text_end)
     text_end = text_end or nil
@@ -7833,6 +7838,7 @@ M.ImFontAtlasFontSourceAddToFont = lib.igImFontAtlasFontSourceAddToFont
 M.ImFontAtlasFontSourceInit = lib.igImFontAtlasFontSourceInit
 M.ImFontAtlasGetFontLoaderForStbTruetype = lib.igImFontAtlasGetFontLoaderForStbTruetype
 M.ImFontAtlasGetMouseCursorTexData = lib.igImFontAtlasGetMouseCursorTexData
+M.ImFontAtlasHeuristicShouldUseDefaultVectorFont = lib.igImFontAtlasHeuristicShouldUseDefaultVectorFont
 function M.ImFontAtlasPackAddRect(atlas,w,h,overwrite_entry)
     overwrite_entry = overwrite_entry or nil
     return lib.igImFontAtlasPackAddRect(atlas,w,h,overwrite_entry)
@@ -7864,6 +7870,7 @@ M.ImFontAtlasTextureRepack = lib.igImFontAtlasTextureRepack
 M.ImFontAtlasUpdateDrawListsSharedData = lib.igImFontAtlasUpdateDrawListsSharedData
 M.ImFontAtlasUpdateDrawListsTextures = lib.igImFontAtlasUpdateDrawListsTextures
 M.ImFontAtlasUpdateNewFrame = lib.igImFontAtlasUpdateNewFrame
+M.ImFontBaked_BuildLoadGlyphAdvanceX = lib.igImFontBaked_BuildLoadGlyphAdvanceX
 M.ImFontCalcTextSizeEx = lib.igImFontCalcTextSizeEx
 function M.ImFontCalcWordWrapPositionEx(font,size,text,text_end,wrap_width,flags)
     flags = flags or 0
@@ -7946,6 +7953,14 @@ function M.ImMin(a1,a2) -- generic version
     print(a1,a2)
     error'M.ImMin could not find overloaded'
 end
+M.ImMod_Float = lib.igImMod_Float
+M.ImMod_double = lib.igImMod_double
+function M.ImMod(a1,a2) -- generic version
+    if (ffi.istype('float',a1) or type(a1)=='number') then return M.ImMod_Float(a1,a2) end
+    if (ffi.istype('double',a1) or type(a1)=='number') then return M.ImMod_double(a1,a2) end
+    print(a1,a2)
+    error'M.ImMod could not find overloaded'
+end
 M.ImModPositive = lib.igImModPositive
 M.ImMul = lib.igImMul
 M.ImParseFormatFindEnd = lib.igImParseFormatFindEnd
@@ -7964,7 +7979,16 @@ function M.ImPow(a1,a2) -- generic version
 end
 M.ImQsort = lib.igImQsort
 M.ImRotate = lib.igImRotate
+M.ImRoundPositive = lib.igImRoundPositive
 M.ImRoundPositive64 = lib.igImRoundPositive64
+M.ImRoundSigned_Float = lib.igImRoundSigned_Float
+M.ImRoundSigned_Vec2 = lib.igImRoundSigned_Vec2
+function M.ImRoundSigned(a1) -- generic version
+    if (ffi.istype('float',a1) or type(a1)=='number') then return M.ImRoundSigned_Float(a1) end
+    if ffi.istype('const ImVec2',a1) then return M.ImRoundSigned_Vec2(a1) end
+    print(a1)
+    error'M.ImRoundSigned could not find overloaded'
+end
 M.ImRoundSigned64 = lib.igImRoundSigned64
 M.ImRsqrt_Float = lib.igImRsqrt_Float
 M.ImRsqrt_double = lib.igImRsqrt_double
@@ -8176,6 +8200,7 @@ function M.IsItemClicked(mouse_button)
 end
 M.IsItemDeactivated = lib.igIsItemDeactivated
 M.IsItemDeactivatedAfterEdit = lib.igIsItemDeactivatedAfterEdit
+M.IsItemDisabled = lib.igIsItemDisabled
 M.IsItemEdited = lib.igIsItemEdited
 M.IsItemFocused = lib.igIsItemFocused
 function M.IsItemHovered(flags)
@@ -8613,7 +8638,7 @@ function M.RenderArrow(draw_list,pos,col,dir,scale)
     return lib.igRenderArrow(draw_list,pos,col,dir,scale)
 end
 M.RenderArrowDockMenu = lib.igRenderArrowDockMenu
-M.RenderArrowPointingAt = lib.igRenderArrowPointingAt
+M.RenderArrowEx = lib.igRenderArrowEx
 M.RenderBullet = lib.igRenderBullet
 M.RenderCheckMark = lib.igRenderCheckMark
 M.RenderColorComponentMarker = lib.igRenderColorComponentMarker
@@ -9106,6 +9131,7 @@ function M.TabItemCalcSize(a1,a2) -- generic version
     error'M.TabItemCalcSize could not find overloaded'
 end
 M.TabItemEx = lib.igTabItemEx
+M.TabItemIsContentsAppearing = lib.igTabItemIsContentsAppearing
 M.TabItemLabelAndCloseButton = lib.igTabItemLabelAndCloseButton
 M.TabItemSpacing = lib.igTabItemSpacing
 M.TableAngledHeadersRow = lib.igTableAngledHeadersRow
@@ -9296,7 +9322,10 @@ function M.TreeNodeExV(a1,a2,a3,a4) -- generic version
     print(a1,a2,a3,a4)
     error'M.TreeNodeExV could not find overloaded'
 end
-M.TreeNodeGetOpen = lib.igTreeNodeGetOpen
+function M.TreeNodeGetOpen(storage_id,flags)
+    flags = flags or 0
+    return lib.igTreeNodeGetOpen(storage_id,flags)
+end
 M.TreeNodeSetOpen = lib.igTreeNodeSetOpen
 M.TreeNodeUpdateNextOpen = lib.igTreeNodeUpdateNextOpen
 M.TreeNodeV_Str = lib.igTreeNodeV_Str
