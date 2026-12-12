@@ -626,7 +626,7 @@ function win:draw(ig)
                     --if ig.Button("showTabBar") then showTabBar() end
                     local ret = v:Render()
                     --if ret then print("changed") end
-                    ---[[
+                    --[[
                     if v.editor:MainCursorHasSelection() then
                         local dp= v.editor:GetMainCursorSelection()
                         local txt = v.editor:GetSectionText(dp)

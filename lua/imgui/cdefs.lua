@@ -7902,16 +7902,17 @@ lineNumber=20,
 currentLineNumber=21,
 currentLineHighlight=22,
 currentLineHighlightBorder=23,
-customColor1=24,
-customColor2=25,
-customColor3=26,
-customColor4=27,
-customColor5=28,
-customColor6=29,
-customColor7=30,
-customColor8=31,
-customColor9=32,
-count=33,
+section=24,
+customColor1=25,
+customColor2=26,
+customColor3=27,
+customColor4=28,
+customColor5=29,
+customColor6=30,
+customColor7=31,
+customColor8=32,
+customColor9=33,
+count=34,
 }Color;
 typedef enum {
 mustBreak=0,
@@ -7923,6 +7924,7 @@ struct Glyph
 {
   ImWchar codepoint;
   Color color;
+  uint8_t blockMarker;
   BreakOption breakOption;
   uint8_t columns;
   uint32_t squiggle;
@@ -8018,6 +8020,8 @@ void TextEditor_SetShowCurrentLineHighlightEnabled(TextEditor* self,            
 _Bool                TextEditor_IsShowCurrentLineHighlightEnabled(TextEditor* self);
 void TextEditor_SetShowMatchingBrackets(TextEditor* self,                                                                   _Bool                                                                         value);
 _Bool                TextEditor_IsShowingMatchingBrackets(TextEditor* self);
+void TextEditor_SetShowCodeBlockLines(TextEditor* self,                                                                 _Bool                                                                       value);
+_Bool                TextEditor_IsShowingCodeBlockLines(TextEditor* self);
 void TextEditor_SetCompletePairedGlyphs(TextEditor* self,                                                                   _Bool                                                                         value);
 _Bool                TextEditor_IsCompletingPairedGlyphs(TextEditor* self);
 void TextEditor_SetLineFoldingEnabled(TextEditor* self,                                                                 _Bool                                                                       value);
