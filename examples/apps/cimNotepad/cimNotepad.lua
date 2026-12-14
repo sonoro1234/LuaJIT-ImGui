@@ -625,11 +625,15 @@ function win:draw(ig)
                     curr_opendoc = i
                     --if ig.Button("showTabBar") then showTabBar() end
                     local ret = v:Render()
+
                     --if ret then print("changed") end
-                    --[[
+                    ---[[
+					if ig.IsItemClicked(0) and ig.IsMouseDoubleClicked(0) then
+					--print("dbl_click",selected_text)
                     if v.editor:MainCursorHasSelection() then
                         local dp= v.editor:GetMainCursorSelection()
-                        local txt = v.editor:GetSectionText(dp)
+                        local txt = ffi.string(v.editor:GetSectionText(dp) or "")
+						--print("selection",txt)
                         if txt ~= selected_text then
                             selected_text = txt
                             v.editor:SelectAllOccurrencesOf(txt, true, true)
@@ -637,6 +641,7 @@ function win:draw(ig)
                     else
                         selected_text = nil
                     end
+					end
                     --]]
                 else 
                     --print("going to change tab from", i,"to",set_tab)

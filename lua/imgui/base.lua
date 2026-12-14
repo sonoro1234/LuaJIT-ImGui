@@ -3217,6 +3217,7 @@ TextEditor.IsWhiteSpace = lib.TextEditor_IsWhiteSpace
 TextEditor.IsWord = lib.TextEditor_IsWord
 TextEditor.IsWordWrapEnabled = lib.TextEditor_IsWordWrapEnabled
 TextEditor.IterateIdentifiers = lib.TextEditor_IterateIdentifiers
+TextEditor.IterateTokens = lib.TextEditor_IterateTokens
 TextEditor.IterateUserData = lib.TextEditor_IterateUserData
 M.TextEditor_LookupLanguage = lib.TextEditor_LookupLanguage
 M.TextEditor_LookupLanguageByExtension = lib.TextEditor_LookupLanguageByExtension
